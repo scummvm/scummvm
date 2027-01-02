@@ -28,11 +28,9 @@
 namespace TwinE {
 
 /**
- * @brief Caches sin cos table for all possible angles (0-1024 = 0-360 degree)
- * @todo this is for lba1 - lba2 is missing
+ * @brief Caches sin cos table for LBA1 10-bit angles (0-1024 = 0-360 degree)
  */
- // P_SinTab
-const int16 sinTab[] = {
+static const int16 kSinTabLba1[] = {
 	0, // tab1
 	101,
 	201,

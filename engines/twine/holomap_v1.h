@@ -133,7 +133,7 @@ public:
 	void holoTraj(int32 trajectoryIndex) override;
 
 	/** Load Holomap content */
-	void initHoloDatas() override;
+	void initHoloDatas();
 
 	/** Main holomap process loop */
 	void holoMap() override;

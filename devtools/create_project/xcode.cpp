@@ -1151,6 +1151,10 @@ XcodeProvider::ValueList& XcodeProvider::getResourceFiles(const BuildSetup &setu
 			files.push_back("engines/colony/shaders/colony_bitmap.fragment");
 			files.push_back("engines/colony/shaders/colony_bitmap.vertex");
 		}
+		if (CONTAINS_DEFINE(setup.defines, "ENABLE_TWINE")) {
+			files.push_back("engines/twine/shaders/twine.fragment");
+			files.push_back("engines/twine/shaders/twine.vertex");
+		}
 		if (CONTAINS_DEFINE(setup.defines, "USE_FLUIDSYNTH")) {
 			files.push_back("dists/soundfonts/Roland_SC-55.sf2");
 			files.push_back("dists/soundfonts/COPYRIGHT.Roland_SC-55");

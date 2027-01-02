@@ -52,14 +52,14 @@ public:
 };
 
 inline const BoundingBox *SpriteBoundingBoxData::bbox(int index) const {
-	if (index < 0) {
+	if (index < 0 || index >= (int)_boundingBoxes.size()) {
 		return nullptr;
 	}
 	return &_boundingBoxes[index];
 }
 
 inline const SpriteDim *SpriteBoundingBoxData::dim(int index) const {
-	if (index < 0) {
+	if (index < 0 || index >= (int)_dimensions.size()) {
 		return nullptr;
 	}
 	return &_dimensions[index];
@@ -77,6 +77,7 @@ protected:
 	void reset() override;
 public:
 	bool loadFromStream(Common::SeekableReadStream &stream, bool lba1) override;
+	bool loadRawFromBuffer(const byte *buffer, uint32 size);
 
 	inline const Graphics::ManagedSurface &surface(int index = 0) const {
 		if (index < 0 || index >= _sprites) {

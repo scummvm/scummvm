@@ -22,6 +22,7 @@
 #ifndef TWINE_RENDERER_SCREENS_H
 #define TWINE_RENDERER_SCREENS_H
 
+#include "common/array.h"
 #include "common/scummsys.h"
 #include "graphics/managed_surface.h"
 #include "graphics/palette.h"
@@ -34,6 +35,8 @@ class TwinEEngine;
 class Screens {
 private:
 	TwinEEngine *_engine;
+	Graphics::Palette _scenePalette{0};
+	Common::Array<byte> _translucencyTable;
 
 	/**
 	 * Adjust palette intensity
@@ -48,10 +51,20 @@ private:
 public:
 	Screens(TwinEEngine *engine) : _engine(engine) {}
 
-	int32 mapLba2Palette(int32 palIndex);
+	bool loadLba2Palette(int32 palIndex, Graphics::Palette &palette) const;
 
 	/** LBA2: Load the per-island XPL palette for the current scene */
 	void choicePalette();
+	const byte *translucencyTable() const { return _translucencyTable.empty() ? nullptr : _translucencyTable.data(); }
+
+	byte _clutGouraud[16 * 256]{0};
+	byte _exteriorFogClut[16 * 16 * 256]{0};
+	byte _exteriorFogColor = 0;
+	byte _exteriorPaletteLevel = 0;
+	bool _hasClutGouraud = false;
+	uint32 _clutGeneration = 0;
+	const byte *getClutGouraud() const { return _hasClutGouraud ? _clutGouraud : nullptr; }
+	uint32 getClutGeneration() const { return _clutGeneration; }
 
 	/** main palette */
 	Graphics::Palette _ptrPal{0};
@@ -94,6 +107,8 @@ public:
 	 * @return @c true if aborted
 	 */
 	bool loadImageDelay(TwineImage image, int32 seconds);
+
+	void playPcx(uint8 index, uint8 effect, int32 actorIdx = -1, TextId textId = TextId::kNone);
 
 	bool loadBitmapDelay(const char *image, int32 seconds);
 

@@ -30,6 +30,7 @@
 #include "twine/parser/sprite.h"
 #include "twine/parser/text.h"
 #include "twine/resources/hqr.h"
+#include "twine/resources/texture_animation.h"
 #include "twine/scene/gamestate.h"
 #include "twine/scene/scene.h"
 
@@ -49,10 +50,30 @@ namespace TwinE {
 #define RESSHQR_HOLOARROWMDL 10     // lba1
 #define RESSHQR_HOLOTWINARROWMDL 11 // lba1
 
-#define RESSHQR_BLACKPAL 9   // lba2
+#define RESSHQR_LBA2_SPRITEBOXDATA 5 // lba2 (RESS_GOODIES_GPC)
+#define RESSHQR_LBA2_RAWSPRITEBOXDATA 8 // RESS_GOODRAW_GPC
+#define RESSHQR_LBA2_TEXTURES 6      // lba2 (RESS_TEXTURES)
+#define RESSHQR_BLACKPAL 9           // lba2
 #define RESSHQR_ECLAIRPAL 10 // lba2
+/** LBA2 sky/sea 256x256 textures in RESS.HQR (DrawSky / DrawOneSea) */
+#define RESSHQR_SKYSEA0 11  // citadel (storm)
+#define RESSHQR_SKYSEA1 12
+#define RESSHQR_SKYSEA2 13
+#define RESSHQR_SKYSEA3 14
+#define RESSHQR_SKYSEA4 15
+#define RESSHQR_SKYSEA5 16
+#define RESSHQR_SKYSEA6 17
+#define RESSHQR_SKYSEA7 18
+#define RESSHQR_SKYSEA8 19
+#define RESSHQR_SKYSEA9 20
+#define RESSHQR_SKYSEA10 21
+#define RESSHQR_SKYSEA00 26 // citabau (fair weather)
 #define RESSHQR_ARROWBIN 12  // lba2
 #define SAMPLE_RAIN 13
+#define RESSHQR_LBA2_FLOW 45   // RESS_FLOW - particle emitter defs
+#define RESSHQR_LBA2_POF 46    // RESS_POF - 2D wireframe shapes (hearts, stars, …)
+#define RESSHQR_LBA2_IMPACT 47 // RESS_IMPACT - compiled impact scripts
+constexpr int kLba2FlowRecordSize = 36;
 
 #define RESSHQR_GAMEOVERMDL 21
 
@@ -80,11 +101,18 @@ namespace TwinE {
 
 /** Behaviour menu sprite values */
 #define SPRITEHQR_KASHES 3
+#define SPRITEHQR_LBA2_KASHES 18
+#define SPRITEHQR_LBA2_ZLITOS 19
 #define SPRITEHQR_LIFEPOINTS 4
 #define SPRITEHQR_MAGICPOINTS 5
 #define SPRITEHQR_KEY 6
 #define SPRITEHQR_CLOVERLEAF 7
 #define SPRITEHQR_CLOVERLEAFBOX 41
+/** LBA2 dialog/frame corner fleches (SPRITES.HQR) - AffFleche uses ARROW_ID = sprite 6 */
+#define SPRITEHQR_LBA2_FLECHE_SG 4
+#define SPRITEHQR_LBA2_FLECHE_IG 5
+#define SPRITEHQR_LBA2_FLECHE_ID 6
+#define SPRITEHQR_LBA2_FLECHE_SD 7
 
 #define SPRITEHQR_MAGICBALL_YELLOW 1
 #define SPRITEHQR_MAGICBALL_FIRE 13
@@ -118,6 +146,8 @@ namespace TwinE {
 
 #define SPRITEHQR_DIAG_BUBBLE_RIGHT 90
 #define SPRITEHQR_DIAG_BUBBLE_LEFT 91
+#define SPRITEHQR_LBA2_DIAG_BUBBLE_LEFT 170
+#define SPRITEHQR_LBA2_DIAG_BUBBLE_RIGHT 171
 
 /** Total number of animations allowed in the game */
 #define NUM_ANIMS 2083 // 600 for lba1
@@ -130,6 +160,7 @@ class TwinEEngine;
 class Resources {
 private:
 	TwinEEngine *_engine;
+	TextureAnimation _bodyTextureAnimation;
 
 	void preloadInventoryItems();
 	/** Init standard menu and in-game palette */
@@ -159,15 +190,23 @@ public:
 	 * For lba2 this is the list of videos that are mapped by their entry index
 	 */
 	const Common::Array<int32> &getMovieInfo(const Common::String &name) const;
+	Common::String getMovieName(int32 index) const;
 
 	/** Table with all loaded samples */
 	BodyData _inventoryTable[NUM_INVENTORY_ITEMS];
+	/** LBA2 fixed inventory/throw 3D models (OBJFIX.HQR) */
+	Common::Array<BodyData> _objFixTable;
+
+	const BodyData *getInventoryModel(int32 item) const;
+	const BodyData *getObjectModel(int32 index) const;
 
 	/** Table with all loaded sprites */
 	uint8 *_spriteTable[NUM_SPRITES]{nullptr};
 	/** Table with all loaded sprite sizes */
 	uint32 _spriteSizeTable[NUM_SPRITES]{0};
 	SpriteData _spriteData[NUM_SPRITES];
+	/** LBA2 dialog/frame fleches from SPRITES.HQR (indices 4–7); not SPRIRAW */
+	SpriteData _lba2Fleche[4];
 
 	AnimData _animData[NUM_ANIMS]; // HQR_Anims
 
@@ -181,8 +220,25 @@ public:
 	uint8 *_fontPtr = nullptr;
 	uint8 *_sjisFontPtr = nullptr;
 
+	/** LBA2 256x256 body texture atlas */
+	uint8 *_bodyTextureAtlas = nullptr;
+	uint32 _bodyTextureAtlasSize = 0;
+	uint32 getBodyTextureGeneration() const { return _bodyTextureAnimation.generation(); }
+	void animateBodyTexture();
+
+	/** LBA2 RESS_FLOW / RESS_POF / RESS_IMPACT */
+	uint8 *_flowPtr = nullptr;
+	uint32 _flowSize = 0;
+	uint8 *_pofPtr = nullptr;
+	uint32 _pofSize = 0;
+	uint8 *_impactPtr = nullptr;
+	uint32 _impactSize = 0;
+
 	SpriteData _spriteShadowPtr;
 	SpriteBoundingBoxData _spriteBoundingBox;
+	SpriteBoundingBoxData _rawSpriteBoundingBox;
+	bool isRawSprite(int32 index) const;
+	const SpriteBoundingBoxData &getSpriteBounds(int32 index) const;
 
 	BodyData _holomapPointModelPtr;
 	BodyData _holomapTwinsenModelPtr;
@@ -224,12 +280,15 @@ public:
 	 * Bricks are images or sprites in a special format.
 	 */
 	static constexpr const char *HQR_LBA_BRK_FILE = "lba_brk.hqr";
+	// lba2 combined backgrounds (grids, block libraries, bricks, GRM)
+	static constexpr const char *HQR_LBA_BKG_FILE = "lba_bkg.hqr";
 	// scenes (active area content (actors, scripts, etc.))
 	static constexpr const char *HQR_SCENE_FILE = "scene.hqr";
 	// full screen images (lba2)
 	static constexpr const char *HQR_SCREEN_FILE = "screen.hqr";
 	// sprites
 	static constexpr const char *HQR_SPRITES_FILE = "sprites.hqr";
+	static constexpr const char *HQR_SPRIRAW_FILE = "spriraw.hqr";
 	/**
 	 * model/animation entities
 	 * contains data associating 3D models (Body.hqr) with animations (Anim.hqr) for the game characters.
@@ -242,6 +301,8 @@ public:
 	static constexpr const char *HQR_ANIM3DS_FILE = "anim3ds.hqr";
 	// inventory objects
 	static constexpr const char *HQR_INVOBJ_FILE = "invobj.hqr";
+	// lba2 fixed objects
+	static constexpr const char *HQR_OBJFIX_FILE = "objfix.hqr";
 	// lba2 holomap
 	static constexpr const char *HQR_HOLOMAP_FILE = "holomap.hqr";
 
@@ -295,7 +356,10 @@ public:
 		if (_engine->isLBA1()) {
 			return TwineImage(Resources::HQR_RESS_FILE, 14, -1);
 		}
-		return TwineImage(Resources::HQR_SCREEN_FILE, 4, 5);
+		if (_engine->isLBA2Demo1996()) {
+			return TwineImage(Resources::HQR_SCREEN_FILE, 2, -1);
+		}
+		return TwineImage(Resources::HQR_SCREEN_FILE, 4, -1);
 	}
 };
 

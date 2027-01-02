@@ -55,6 +55,15 @@ bool Input::isActionActive(TwinEActionType actionType, bool onlyFirstTime) const
 	return _actionStates[actionType] > 0;
 }
 
+bool Input::hasAnyAction() const {
+	for (int state : _actionStates) {
+		if (state > 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
 bool Input::toggleActionIfActive(TwinEActionType actionType) {
 	if (_actionStates[actionType] > 0) {
 		_actionStates[actionType] = 0;
@@ -64,6 +73,7 @@ bool Input::toggleActionIfActive(TwinEActionType actionType) {
 }
 
 void Input::resetActionStates() {
+	_cameraDrag = Common::Point();
 	for (int i = 0; i < TwinEActionType::Max; ++i) {
 		_actionStates[i] = false;
 	}
@@ -118,6 +128,8 @@ void Input::enableKeyMap(const char *id) {
 			keymap->setEnabled(keymapId == id);
 		}
 	}
+	// The disabled keymap will no longer receive release events.
+	resetActionStates();
 	_currentKeyMap = id;
 	debugC(1, TwinE::kDebugInput, "enable keymap %s", id);
 }
@@ -133,9 +145,14 @@ void Input::processCustomEngineEventEnd(const Common::Event &event) {
 }
 
 void Input::readKeys() {
+	_cameraDrag = Common::Point();
 	Common::Event event;
 	while (g_system->getEventManager()->pollEvent(event)) {
 		switch (event.type) {
+		case Common::EVENT_MOUSEMOVE:
+			if (_engine->_cfgfile.Mouse && isActionActive(TwinEActionType::CameraDrag))
+				_cameraDrag += event.relMouse;
+			break;
 		case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
 			processCustomEngineEventEnd(event);
 			break;

@@ -21,9 +21,11 @@
 
 #include "twine/scene/buggy.h"
 #include "twine/audio/sound.h"
+#include "twine/renderer/renderer.h"
 #include "twine/scene/actor.h"
 #include "twine/scene/animations.h"
-#include "twine/scene/collision.h"
+#include "twine/scene/gamestate.h"
+#include "twine/scene/grid.h"
 #include "twine/scene/movements.h"
 #include "twine/scene/scene.h"
 #include "twine/shared.h"
@@ -106,604 +108,197 @@ void Buggy::initBuggy(uint8 numobj, uint32 flaginit) {
 }
 
 void Buggy::resetBuggy() {
-	S_BUGGY *ptb = &ListBuggy[0];
-
+	for (S_BUGGY &vehicle : ListBuggy) {
+		vehicle = S_BUGGY();
+	}
 	NumBuggy = 0;
-	ptb->Cube = 0;
+	Gear = TimerGear = 0;
+	_aiming = false;
 }
 
 void Buggy::takeBuggy() {
-	int32 sample;
-	ActorStruct *ptrobj = _engine->_scene->getActor(OWN_ACTOR_SCENE_INDEX);
-	S_BUGGY *ptb = &ListBuggy[0];
-
-	ptb->SpeedRot = 1024;
-	// TODO: ptb->LastTimer = TimerRefHR;
-
-	// TODO: ObjectClear(&ptrobj);
-
-	// Shielding in case the Buggy moved (being pushed, for example).
-	ptb->X = _engine->_scene->getActor(NUM_BUGGY)->_posObj.x;
-	ptb->Y = _engine->_scene->getActor(NUM_BUGGY)->_posObj.y;
-	ptb->Z = _engine->_scene->getActor(NUM_BUGGY)->_posObj.z;
-
-	ptrobj->_posObj.x = ptb->X;
-	ptrobj->_posObj.y = ptb->Y;
-	ptrobj->_posObj.z = ptb->Z;
-	ptrobj->_beta = ptb->Beta;
-	_engine->_movements->clearRealAngle(ptrobj); // To avoid crushing the beta.
-
-	ptrobj->_workFlags.bMANUAL_INTER_FRAME = true;
-	ptrobj->_flags.bHasZBuffer = true;
-
-	// TODO: _engine->_actor->setBehaviour(HeroBehaviourType::kBUGGY);
-
-	// Switch Buggy Scenario to NoBody.
+	if (!IsBuggyPresent() || NUM_BUGGY >= _engine->_scene->_nbObjets || _engine->isLBA2Demo1996()) {
+		return;
+	}
+	ActorStruct &hero = *_engine->_scene->_sceneHero;
+	const ActorStruct &parked = *_engine->_scene->getActor(NUM_BUGGY);
+	S_BUGGY &vehicle = ListBuggy[0];
+	vehicle.SpeedRot = 1024;
+	vehicle.LastTimer = _engine->timerRef;
+	vehicle.X = parked._posObj.x;
+	vehicle.Y = parked._posObj.y;
+	vehicle.Z = parked._posObj.z;
+	hero._posObj = parked.posObj();
+	hero._beta = vehicle.Beta;
+	_engine->_movements->clearRealAngle(&hero);
+	hero._workFlags.bMANUAL_INTER_FRAME = true;
+	hero._flags.bHasZBuffer = true;
+	_engine->_actor->setBehaviour(HeroBehaviourType::kBUGGY);
 	_engine->_actor->initBody(BodyType::btNone, NUM_BUGGY);
-
-	if (ptrobj->SampleAlways) {
-		_engine->_sound->stopSample(ptrobj->SampleAlways);
-		ptrobj->SampleAlways = 0;
-	}
-
-	sample = SAMPLE_BUGGY;
-
-	if (_engine->_sound->isSamplePlaying(sample)) {
-		_engine->_sound->stopSample(sample);
-	}
-
-	ptrobj->SampleVolume = 20;
-
-	// TODO: ParmSampleVolume = ptrobj->SampleVolume;
-
-	Gear = 0;
-	TimerGear = 0;
-
-	// TODO: ptrobj->SampleAlways = _engine->_sound->playSample(SAMPLE_BUGGY, 4096, 0, 0,
-	//    ptrobj->_posObj.x, ptrobj->_posObj.y, ptrobj->_posObj.z);
+	_engine->_sound->stopActorLoop(OWN_ACTOR_SCENE_INDEX);
+	Gear = TimerGear = 0;
+	_aiming = false;
+	_engine->_sound->startActorLoop(OWN_ACTOR_SCENE_INDEX, SAMPLE_BUGGY, 20);
 }
-
-#if 0
-static void ObjectClear(T_OBJ *ptb3d) {
-	memset(ptb3d, 0, sizeof(T_OBJ));
-	ptb3d.OBJ_3D.Body, -1
-	ptb3d.OBJ_3D.NextBody, -1
-	ptb3d.OBJ_3D.Texture, -1
-	ptb3d.OBJ_3D.NextTexture, -1
-	ptb3d.OBJ_3D.Anim, -1
-}
-#endif
 
 void Buggy::leaveBuggy(HeroBehaviourType behaviour) {
-	int32 sample;
-	ActorStruct *ptrobj = _engine->_scene->getActor(OWN_ACTOR_SCENE_INDEX);
-	S_BUGGY *ptb = &ListBuggy[0];
-
-	sample = SAMPLE_BUGGY;
-
-	if (_engine->_sound->isSamplePlaying(sample)) {
-		_engine->_sound->stopSample(sample);
-		ptrobj->SampleAlways = 0;
-	}
-
-	ptb->X = ptrobj->_posObj.x;
-	ptb->Y = ptrobj->_posObj.y;
-	ptb->Z = ptrobj->_posObj.z;
-	ptb->Beta = ptrobj->_beta;
-	ptb->Cube = _engine->_scene->_numCube;
-
-	// TODO: ObjectClear(ptrobj);
-
-	ptrobj->_workFlags.bMANUAL_INTER_FRAME = 0;
-	ptrobj->_flags.bHasZBuffer = 0;
-
-	_engine->_actor->initBody(BodyType::btTunic, OWN_ACTOR_SCENE_INDEX);
-
+	ActorStruct &hero = *_engine->_scene->_sceneHero;
+	S_BUGGY &vehicle = ListBuggy[0];
+	_engine->_sound->stopActorLoop(OWN_ACTOR_SCENE_INDEX);
+	vehicle.X = hero._posObj.x;
+	vehicle.Y = hero._posObj.y;
+	vehicle.Z = hero._posObj.z;
+	vehicle.Beta = hero._beta;
+	vehicle.Cube = _engine->_scene->_numCube;
+	hero._move = ControlMode::kManual;
+	hero._workFlags.bMANUAL_INTER_FRAME = false;
+	hero._flags.bHasZBuffer = false;
+	hero._genBody = BodyType::btTunic;
 	_engine->_actor->setBehaviour(behaviour);
-
-	// Restore scenario buggy.
-
-	ptrobj = _engine->_scene->getActor(NUM_BUGGY);
-
-	ptrobj->_posObj.x = ptb->X;
-	ptrobj->_posObj.y = ptb->Y;
-	ptrobj->_posObj.z = ptb->Z;
-	ptrobj->_beta = ptb->Beta;
-
-	ptrobj->_brickSound = _engine->_scene->getActor(OWN_ACTOR_SCENE_INDEX)->_brickSound;
-
-	_engine->_movements->clearRealAngle(ptrobj); // To avoid crushing the beta
-
-	_engine->_actor->initBody(BodyType::btNormal, NUM_BUGGY);
-
-	// Search for a free position for Twinsen nearby.
-	_engine->_actor->posObjectAroundAnother(NUM_BUGGY, OWN_ACTOR_SCENE_INDEX);
-}
-
-#if 0
-
-struct T_HALF_POLY {
-	uint32 Bank : 4;       // coul bank poly
-	uint32 TexFlag : 2;    // flag texture 00 rien 01 triste 10 flat 11 gouraud
-	uint32 PolyFlag : 2;   // flag poly 00 rien 01 flat 10 gouraud 11 dither
-	uint32 SampleStep : 4; // sample pas twinsen
-	uint32 CodeJeu : 4;    // code jeu
-	uint32 Sens : 1;       // sens diagonale
-	uint32 Col : 1;
-	uint32 Dummy : 1;
-	uint32 IndexTex : 13; // index texture 8192
-}; // 1 long
-
-struct T_HALF_TEX {
-	uint16 Tx0;
-	uint16 Ty0;
-	uint16 Tx1;
-	uint16 Ty1;
-	uint16 Tx2;
-	uint16 Ty2;
-}; // 2 Longs
-
-int32 CalculAltitudeObjet(int32 x, int32 z, int32 cj) {
-	int32 y0, y1, y2, y3;
-	int32 dx, dz;
-	int32 dz0, dz1;
-
-	dx = x >> 9; // div512
-	dz = z >> 9; // div512
-
-	if ((dx < 0) || (dx > 63))
-		return -1;
-	if ((dz < 0) || (dz > 63))
-		return -1;
-
-	x &= 511;
-	z &= 511;
-
-	dz0 = dz * 65;
-	dz1 = dz0 + 65;
-
-	//---------------------------------------------------------------
-	if (cj == -1) {
-		T_HALF_POLY *mappoly = &MapPolyGround[dz * 64 * 2 + dx * 2];
-
-		if (mappoly->Sens == 0) // poly séparé par ligne reliant point 0 et 2
-		{
-			if (x >= z) // poly de droite
-			{
-				mappoly++;
-			}
-		} else // poly séparé par ligne reliant point 1 et 3
-		{
-			if (511 - x <= z) // poly de droite
-			{
-				mappoly++;
-			}
-		}
-
-		cj = (uint8)mappoly->CodeJeu;
-	}
-	//--------------------------------------------------------------
-
-	y0 = MapSommetY[dz0 + dx];
-	y1 = MapSommetY[dz1 + dx];
-	y2 = MapSommetY[dz1 + (dx + 1)];
-	y3 = MapSommetY[dz0 + (dx + 1)];
-
-	if (cj == CJ_FOOT_WATER OR cj == CJ_WATER) {
-		uint8 *i = &MapIntensity[dz0 + dx];
-
-		y0 += (i[0] >> 4) * -200;
-		y1 += (i[65] >> 4) * -200;
-		y2 += (i[65 + 1] >> 4) * -200;
-		y3 += (i[1] >> 4) * -200;
-	}
-	if (MapPolyGround[dz * 64 * 2 + dx * 2].Sens == 0) // poly séparé par ligne reliant point 0 et 2
-	{
-		if (x < z) // poly de gauche
-		{
-			return (y0 + ((y1 - y0) * z + (y2 - y1) * x) / 512);
-		} else // poly de droite
-		{
-			return (y0 + ((y3 - y0) * x + (y2 - y3) * z) / 512);
-		}
-	} else // poly séparé par ligne reliant point 1 et 3
-	{
-		if (511 - x > z) // poly de gauche
-		{
-			return (y0 + ((y3 - y0) * x + (y1 - y0) * z) / 512);
-		} else // poly de droite
-		{
-			return (y1 + ((y2 - y1) * x + (y3 - y2) * (511 - z)) / 512);
-		}
+	if (IsBuggyPresent() && NUM_BUGGY < _engine->_scene->_nbObjets) {
+		ActorStruct &parked = *_engine->_scene->getActor(NUM_BUGGY);
+		parked._posObj = hero.posObj();
+		parked._beta = vehicle.Beta;
+		parked._brickSound = hero._brickSound;
+		_engine->_movements->clearRealAngle(&parked);
+		_engine->_actor->initBody(BodyType::btNormal, NUM_BUGGY);
+		_engine->_actor->posObjectAroundAnother(NUM_BUGGY, OWN_ACTOR_SCENE_INDEX);
 	}
 }
-#endif
 
-void Buggy::doAnimBuggy(ActorStruct *ptrobj) {
-#if 0
-	int32 x1, y1, z1, yw;
-	S_BUGGY *ptb = &ListBuggy[0];
-	T_OBJ_3D *ptb3d = &ptrobj->Obj;
+void Buggy::doAnimBuggy(const ActorStruct &actor, IVec3 &position) {
+	if (actor._workFlags.bIsFalling || actor._workFlags.bANIM_MASTER_GRAVITY ||
+		!_engine->_scene->isOutsideScene()) {
+		return;
+	}
+	S_BUGGY &vehicle = ListBuggy[0];
+	Renderer &renderer = *_engine->_renderer;
+	const Exterior &terrain = _engine->_grid->exterior();
+	const IVec2 movement = renderer.rotate(0, vehicle.SpeedInc * 1024, actor._beta);
+	position.x = actor._posObj.x + movement.x / 1024;
+	position.z = actor._posObj.z + movement.y / 1024;
+	const int ground = terrain.altitude(position.x, position.z, -1);
+	const int wheelX[] = {-400, 400, 400, -400};
+	const int wheelZ[] = {400, 400, -350, -350};
+	for (int i = 0; i < 4; ++i) {
+		const IVec2 offset = renderer.rotate(wheelX[i], wheelZ[i], actor._beta);
+		const int x = position.x + offset.x;
+		const int z = position.z + offset.y;
+		const int height = terrain.altitude(x, z, -1);
+		const int y = ground + (height >= 0 ? height : 0);
+		S_ONE_WHEEL &wheel = vehicle.Wheel[i];
+		const int distance = getDistance3D(wheel.X, wheel.Y, wheel.Z, x, y, z);
+		const int circumference = (i < 2 ? 260 : 360) * 31415 / 1000;
+		wheel.Angle = ClampAngle(wheel.Angle + (vehicle.Speed < 0 ? -1 : 1) * (4096 * 10 * distance) / circumference);
+		wheel.X = x;
+		wheel.Y = y;
+		wheel.Z = z;
+	}
 
-	// wheels rot
-	int32 c, d;
+	auto heightAt = [&](int x, int z) {
+		const IVec2 offset = renderer.rotate(x, z, actor._beta);
+		const int height = terrain.altitude(position.x + offset.x, position.z + offset.y, -1);
+		return height >= 0 ? height : ground;
+	};
+	const int front = heightAt(0, 400);
+	const int rear = heightAt(0, -400);
+	const int left = heightAt(-400, 0);
+	const int right = heightAt(400, 0);
+	vehicle.Alpha = 1024 - _engine->_movements->getAngle(0, front, 800, rear);
+	vehicle.Gamma = _engine->_movements->getAngle(left, 0, right, 800);
+}
 
-	int32 x, y, z;
+void Buggy::applyBodyPose(BodyData &body) const {
+	if (body.getNumBones() <= 14) {
+		return;
+	}
+	const S_BUGGY &vehicle = ListBuggy[0];
+	BoneFrame &chassis = *body.getBoneState(1);
+	chassis.type = BoneType::TYPE_ROTATE;
+	chassis.x = vehicle.Alpha;
+	chassis.z = vehicle.Gamma;
+	body.getBoneState(3)->y = vehicle.BetaWheel;
+	body.getBoneState(6)->y = vehicle.BetaWheel;
+	const int wheelBones[] = {7, 4, 11, 9};
+	for (int i = 0; i < 4; ++i) {
+		body.getBoneState(wheelBones[i])->x = vehicle.Wheel[i].Angle;
+	}
+	body.getBoneState(12)->z = -vehicle.BetaWheel;
+	body.getBoneState(14)->y = vehicle.BetaWheel;
+}
 
-	// Trick to avoid crushing the groups in AffOneObject().
-	ObjectSetInterFrame(ptb3d);
-
-	if (ptrobj->_workFlags.bIsFalling || ptrobj->_workFlags.bANIM_MASTER_GRAVITY) {
+void Buggy::moveBuggy(ActorStruct *actor) {
+	S_BUGGY &vehicle = ListBuggy[0];
+	Input &input = *_engine->_input;
+	Movements &movements = *_engine->_movements;
+	const int now = _engine->timerRef;
+	const int elapsed = MAX(0, now - vehicle.LastTimer);
+	vehicle.LastTimer = now;
+	const bool grounded = !actor->_workFlags.bIsFalling && !actor->_workFlags.bANIM_MASTER_GRAVITY;
+	movements.setActionNormal(grounded && input.toggleActionIfActive(TwinEActionType::SpecialAction) ? 2 : 0);
+	if (!grounded) {
+		vehicle.SpeedInc = 0;
 		return;
 	}
 
-	LongRotate(0, ptb->SpeedInc * 1024, ptb3d->Beta);
-	ptrobj->_processActor.x = ptb3d->X + X0 / 1024;
-	ptrobj->_processActor.z = ptb3d->Z + Z0 / 1024;
-
-	// Ideal altitude
-	yw = CalculAltitudeObjet(ptrobj->_processActor.x, ptrobj->_processActor.z, -1); // Ground Y for XZ
-
-	// test altitude #2: Forbidden triangles
-
-	// Front left wheel direction
-	ptb3d->CurrentFrame[3].Beta = (int16)ptb->BetaWheel;
-	// Front right wheel direction
-	ptb3d->CurrentFrame[6].Beta = (int16)ptb->BetaWheel;
-
-	// Management of 4 separate wheels.
-
-	// front right wheel
-
-	LongRotate(-400, 400, ptb3d->Beta);
-	x = ptrobj->_processActor.x + X0;
-	z = ptrobj->_processActor.z + Z0;
-	y = yw;
-
-	if (x >= 0 && x < 32768 && z >= 0 && z < 32768) {
-		y += CalculAltitudeObjet(x, z, -1);
+	const bool aiming = input.isActionActive(TwinEActionType::ThrowMagicBall);
+	const bool forward = !aiming && input.isActionActive(TwinEActionType::MoveForward);
+	const bool backward = !aiming && input.isActionActive(TwinEActionType::MoveBackward);
+	if (aiming != _aiming) {
+		_aiming = aiming;
+		const bool mage = _engine->_gameState->_tabInv[4].idObj3D != 0;
+		_engine->_actor->initBody(aiming ? (mage ? BodyType::btMageTir : BodyType::btTunicTir) : BodyType::btTunic, OWN_ACTOR_SCENE_INDEX);
 	}
+	const AnimationTypes animation = aiming ? AnimationTypes::kThrowBall :
+		forward ? AnimationTypes::kForward : backward ? AnimationTypes::kBackward : AnimationTypes::kStanding;
+	_engine->_animations->initAnim(animation, AnimType::kAnimationTypeRepeat, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
 
-	c = (260 * 31415) / 1000; // Circumference * 10
-	d = Distance3D(ptb->Wheel[0].X, ptb->Wheel[0].Y, ptb->Wheel[0].Z, x, y, z);
-
-	if (ptb->Speed >= 0) {
-		ptb->Wheel[0].Angle += (4096 * 10 * d) / c;
-	} else {
-		ptb->Wheel[0].Angle -= (4096 * 10 * d) / c;
-	}
-
-	ptb->Wheel[0].X = x;
-	ptb->Wheel[0].Y = y;
-	ptb->Wheel[0].Z = z;
-
-	// front left wheel
-
-	LongRotate(400, 400, ptb3d->Beta);
-	x = ptrobj->_processActor.x + X0;
-	z = ptrobj->_processActor.z + Z0;
-	y = yw;
-
-	if (x >= 0 && x < 32768 && z >= 0 && z < 32768) {
-		y += CalculAltitudeObjet(x, z, -1);
-	}
-
-	c = (260 * 31415) / 1000; // Circumference * 10
-	d = Distance3D(ptb->Wheel[1].X, ptb->Wheel[1].Y, ptb->Wheel[1].Z, x, y, z);
-
-	if (ptb->Speed >= 0) {
-		ptb->Wheel[1].Angle += (4096 * 10 * d) / c;
-	} else {
-		ptb->Wheel[1].Angle -= (4096 * 10 * d) / c;
-	}
-
-	ptb->Wheel[1].X = x;
-	ptb->Wheel[1].Y = y;
-	ptb->Wheel[1].Z = z;
-
-	// back left wheel
-
-	LongRotate(400, -350, ptb3d->Beta);
-	x = ptrobj->_processActor.x + X0;
-	z = ptrobj->_processActor.z + Z0;
-	y = yw;
-
-	if (x >= 0 && x < 32768 && z >= 0 && z < 32768) {
-		y += CalculAltitudeObjet(x, z, -1);
-	}
-
-	c = (360 * 31415) / 1000; // Circumference * 10
-	d = Distance3D(ptb->Wheel[2].X, ptb->Wheel[2].Y, ptb->Wheel[2].Z, x, y, z);
-
-	if (ptb->Speed >= 0) {
-		ptb->Wheel[2].Angle += (4096 * 10 * d) / c;
-	} else {
-		ptb->Wheel[2].Angle -= (4096 * 10 * d) / c;
-	}
-
-	ptb->Wheel[2].X = x;
-	ptb->Wheel[2].Y = y;
-	ptb->Wheel[2].Z = z;
-
-	// back right wheel
-
-	LongRotate(-400, -350, ptb3d->Beta);
-	x = ptrobj->_processActor.x + X0;
-	z = ptrobj->_processActor.z + Z0;
-	y = yw;
-
-	if (x >= 0 && x < 32768 && z >= 0 && z < 32768) {
-		y += CalculAltitudeObjet(x, z, -1);
-	}
-
-	c = (360 * 31415) / 1000; // Circumference * 10
-	d = Distance3D(ptb->Wheel[3].X, ptb->Wheel[3].Y, ptb->Wheel[3].Z, x, y, z);
-
-	if (ptb->Speed >= 0) {
-		ptb->Wheel[3].Angle += (4096 * 10 * d) / c;
-	} else {
-		ptb->Wheel[3].Angle -= (4096 * 10 * d) / c;
-	}
-
-	ptb->Wheel[3].X = x;
-	ptb->Wheel[3].Y = y;
-	ptb->Wheel[3].Z = z;
-
-	// front right wheel
-	ptb3d->CurrentFrame[4].Alpha = (int16)ptb->Wheel[1].Angle;
-	// front left wheel
-	ptb3d->CurrentFrame[7].Alpha = (int16)ptb->Wheel[0].Angle;
-	// back left wheel
-	ptb3d->CurrentFrame[11].Alpha = (int16)ptb->Wheel[2].Angle;
-	// back right wheel
-	ptb3d->CurrentFrame[9].Alpha = (int16)ptb->Wheel[3].Angle;
-
-	// Car inclination (pitch)
-	ptb3d->CurrentFrame[1].Type = 0;
-
-	LongRotate(0, 400, ptb3d->Beta);
-	x1 = X0;
-	z1 = Z0;
-	LongRotate(0, -400, ptb3d->Beta);
-
-	if (Nxw + x1 >= 0 && Nxw + x1 < 32768 && Nzw + z1 >= 0 && Nzw + z1 < 32768) {
-		y = CalculAltitudeObjet(Nxw + x1, Nzw + z1, -1);
-	} else {
-		y = yw;
-	}
-
-	if (Nxw + X0 >= 0 && Nxw + X0 < 32768 && Nzw + Z0 >= 0 && Nzw + Z0 < 32768) {
-		y1 = CalculAltitudeObjet(Nxw + X0, Nzw + Z0, -1);
-	} else {
-		y1 = yw;
-	}
-
-	ptb3d->CurrentFrame[1].Alpha = (int16)(1024 - GetAngle2D(0, y, 800, y1));
-	ptb->Alpha = ptb3d->CurrentFrame[1].Alpha;
-
-	// Car inclination (roll)
-	LongRotate(400, 0, ptb3d->Beta);
-	x1 = X0;
-	z1 = Z0;
-	LongRotate(-400, 0, ptb3d->Beta);
-
-	if (Nxw + X0 >= 0 && Nxw + X0 < 32768 && Nzw + Z0 >= 0 && Nzw + Z0 < 32768) {
-		y = CalculAltitudeObjet(Nxw + X0, Nzw + Z0, -1);
-	} else {
-		y = yw;
-	}
-
-	if (Nxw + x1 >= 0 && Nxw + x1 < 32768 && Nzw + z1 >= 0 && Nzw + z1 < 32768) {
-		y1 = CalculAltitudeObjet(Nxw + x1, Nzw + z1, -1);
-	} else {
-		y1 = yw;
-	}
-
-	ptb3d->CurrentFrame[1].Gamma = (int16)GetAngle2D(y, 0, y1, 800);
-
-	// Steering wheel
-	ptb3d->CurrentFrame[12].Gamma = (int16)-ptb->BetaWheel;
-
-	// Twinsen's head
-	ptb3d->CurrentFrame[14].Beta = (int16)ptb->BetaWheel;
-#endif
-}
-
-void Buggy::moveBuggy(ActorStruct *ptrobj) {
-#if 0
-	S_BUGGY *ptb = &ListBuggy[0];
-	T_OBJ_3D *ptb3d = &ptrobj->Obj;
-	int32 pitch = 0;
-	int32 flagattack = false;
-
-	int32 speedinc;
-	int32 rotlevel;
-	int32 timerhr, deltatimer;
-
-	timerhr = TimerRefHR;
-	deltatimer = timerhr - ptb->LastTimer;
-
-	if ((Input & I_THROW) && (PtrComportement->Flags & CF_WEAPON)) {
-		// Are we in mage?
-		if (TabInv[FLAG_TUNIQUE].IdObj3D == 0) {
-			_engine->_actor->initBody(BodyType::btTunicTir, OWN_ACTOR_SCENE_INDEX);
-		} else {
-			_engine->_actor->initBody(BodyType::btMageTir, OWN_ACTOR_SCENE_INDEX);
-		}
-
-		_engine->_animations->initAnim(AnimationTypes::kThrowBall, AnimType::kAnimationTypeRepeat, OWN_ACTOR_SCENE_INDEX);
-
-		/* control direction pendant Aiming */
-		if (!ptrobj->_workFlags.bIsRotationByAnim) {
-			ptb3d->Beta += GetDeltaMove(&ptrobj->BoundAngle.Move);
-			ptb3d->Beta &= 4095;
-
-			_engine->_movements->initRealAngleConst(ptrobj);
-		}
-
-		_engine->_movements->_lastJoyFlag = true;
-		flagattack = true;
-	} else {
-		if (LastInput & I_THROW) {
-			// We finished shooting with the buggy,
-			// we close the hood
-			_engine->_actor->initBody(BodyType::btTunic, OWN_ACTOR_SCENE_INDEX);
-			_engine->_animations->initAnim(AnimationTypes::kStanding, AnimType::kAnimationTypeRepeat, OWN_ACTOR_SCENE_INDEX);
-		}
-	}
-
-	if (!flagattack && !ptrobj->_workFlags.bIsFalling && !ptrobj->_workFlags.bANIM_MASTER_GRAVITY) {
-		_engine->_movements->clearRealAngle(ptrobj);
-
-		if (_engine->_movements->_lastJoyFlag && (((Input & I_JOY) != LastMyJoy) || ((Input & I_FIRE) != LastMyFire))) {
-			_engine->_animations->initAnim(AnimationTypes::kStanding, AnimType::kAnimationTypeRepeat, OWN_ACTOR_SCENE_INDEX);
-			Pushing = false;
-		}
-
-		_engine->_movements->_lastJoyFlag = false;
-
-		// Pushing contains the number of the object being pushed
-		// So 1000 is an impossible value used as an initialization flag
-		// no animation
-		if (Pushing == 1000) {
-			_engine->_animations->initAnim(AnimationTypes::kStanding, AnimType::kAnimationTypeRepeat, OWN_ACTOR_SCENE_INDEX);
-			Pushing = false;
-		}
-
-		if (Input & I_UP) {
-			if (Pushing) {
-				_engine->_animations->initAnim(AnimationTypes::kPush, ANIM_TEMPO, OWN_ACTOR_SCENE_INDEX);
-				_engine->_movements->_lastJoyFlag = true;
-			} else {
-				_engine->_animations->initAnim(AnimationTypes::kForward, AnimType::kAnimationTypeRepeat, OWN_ACTOR_SCENE_INDEX);
-				_engine->_movements->_lastJoyFlag = true;
-			}
-		} else if (Input & I_DOWN) {
-			_engine->_animations->initAnim(AnimationTypes::kBackward, AnimType::kAnimationTypeRepeat, OWN_ACTOR_SCENE_INDEX);
-			_engine->_movements->_lastJoyFlag = true;
-		}
-	}
-
-	if (!ptrobj->_workFlags.bIsFalling && !ptrobj->_workFlags.bANIM_MASTER_GRAVITY) {
-		// check speed command
-		if ((Input & I_UP) // accelerating
-			&& !flagattack) {
-			ptb->Speed += deltatimer * 4;
-
-			if (!TimerGear)
-				TimerGear = TimerRefHR + TEMPO_GEAR;
-			else {
-				if (Gear < 0)
-					Gear = 0;
-
-				if (TimerRefHR > TimerGear && Gear < 2) {
-					Gear++;
-					TimerGear = TimerRefHR + TEMPO_GEAR;
-				}
-			}
-		} else if ((Input & I_DOWN) // brake / reverse
-				   && !flagattack) {
-			ptb->Speed -= deltatimer * 12;
-			Gear = -1;
-			TimerGear = 0;
-		} else // slow down
-		{
-			if (ptb->Speed > 0) {
-				ptb->Speed -= deltatimer * 7;
-				if (ptb->Speed < 0) {
-					ptb->Speed = 0;
-				}
-			}
-			if (ptb->Speed < 0) {
-				ptb->Speed += deltatimer * 7;
-				if (ptb->Speed > 0) {
-					ptb->Speed = 0;
-				}
-			}
+	if (forward) {
+		vehicle.Speed += elapsed * 4;
+		if (Gear < 0) {
 			Gear = 0;
-			TimerGear = 0;
 		}
-
-		if (ptb->Speed < -2000)
-			ptb->Speed = -2000;
-		if (ptb->Speed > MAX_SPEED)
-			ptb->Speed = MAX_SPEED;
-
-		speedinc = ptb->Speed * deltatimer / 1000;
+		if (!TimerGear) {
+			TimerGear = now + TEMPO_GEAR;
+		} else if (now > TimerGear && Gear < 2) {
+			++Gear;
+			TimerGear = now + TEMPO_GEAR;
+		}
+	} else if (backward) {
+		vehicle.Speed -= elapsed * 12;
+		Gear = -1;
+		TimerGear = 0;
 	} else {
-		speedinc = 0;
+		vehicle.Speed = vehicle.Speed >= 0 ? MAX(0, vehicle.Speed - elapsed * 7) : MIN(0, vehicle.Speed + elapsed * 7);
+		Gear = TimerGear = 0;
 	}
+	vehicle.Speed = CLIP(vehicle.Speed, -2000, MAX_SPEED);
+	vehicle.SpeedInc = vehicle.Speed * elapsed / 1000;
 
-	// check dir
-
-	if (!flagattack) {
-		if (Input & I_RIGHT) {
-			ptb->BetaWheel = -300;
-			if (ptb->Speed) {
-				rotlevel = -ptb->SpeedRot * speedinc / ptb->Speed;
-			} else {
-				rotlevel = 0;
-			}
-		} else if (Input & I_LEFT) {
-			ptb->BetaWheel = 300;
-			if (ptb->Speed) {
-				rotlevel = ptb->SpeedRot * speedinc / ptb->Speed;
-			} else {
-				rotlevel = 0;
-			}
-		} else {
-			ptb->BetaWheel = 0;
-			rotlevel = 0;
-		}
-
-		if (ptrobj->_staticFlags.bSKATING) {
-			ptb->Speed = 3000;
-			speedinc = ptb->Speed * deltatimer / 1000;
-		} else {
-			if (ptb->Speed >= 0) {
-				ptb3d->Beta += rotlevel;
-			} else {
-				ptb3d->Beta -= rotlevel;
-			}
-
-			ptb3d->Beta = ClampAngle(ptb3d->Beta);
-		}
-	} else {
-		ptb->BetaWheel = 0;
+	const int turn = (int)input.isActionActive(TwinEActionType::TurnLeft) -
+		(int)input.isActionActive(TwinEActionType::TurnRight);
+	vehicle.BetaWheel = aiming ? 0 : turn * 300;
+	if (actor->_workFlags.bSKATING) {
+		vehicle.Speed = 3000;
+		vehicle.SpeedInc = vehicle.Speed * elapsed / 1000;
+	} else if (vehicle.Speed && !aiming) {
+		const int rot = turn * vehicle.SpeedRot * vehicle.SpeedInc / ABS(vehicle.Speed);
+		actor->_beta = ClampAngle(actor->_beta + rot);
 	}
-
-	LastMyJoy = Input & I_JOY;
-	LastMyFire = Input & I_FIRE;
-	LastInput = Input;
-
-	ptb->LastTimer = timerhr;
-	ptb->SpeedInc = speedinc;
-
-	if (ptrobj->SampleAlways && _engine->_sound->isSamplePlaying(ptrobj->SampleAlways)) {
-		int32 pitch;
-
-		switch (Gear) {
-		case -1:
-			pitch = boundRuleThree(3000, MAX_SAMPLE_PITCH2, MAX_SPEED, ABS(ptb->Speed));
-			break;
-
-		case 0:
-			pitch = boundRuleThree(3000, MAX_SAMPLE_PITCH, MAX_SPEED, ABS(ptb->Speed));
-			if (pitch >= MAX_SAMPLE_PITCH)
-				TimerGear = 1;
-			break;
-
-		case 1:
-			pitch = boundRuleThree(MAX_SAMPLE_PITCH2, MIN_SAMPLE_PITCH2, TEMPO_GEAR, TimerGear - TimerRefHR);
-			break;
-
-		default:
-			pitch = MAX_SAMPLE_PITCH2;
+	movements.clearRealAngle(actor);
+	_engine->_sound->startActorLoop(OWN_ACTOR_SCENE_INDEX, SAMPLE_BUGGY, 20);
+	int pitch = MAX_SAMPLE_PITCH2;
+	if (Gear == -1) {
+		pitch = boundRuleThree(3000, MAX_SAMPLE_PITCH2, MAX_SPEED, ABS(vehicle.Speed));
+	} else if (Gear == 0) {
+		pitch = boundRuleThree(3000, MAX_SAMPLE_PITCH, MAX_SPEED, ABS(vehicle.Speed));
+		if (pitch >= MAX_SAMPLE_PITCH) {
+			TimerGear = 1;
 		}
-
-		_engine->_sound->ChangePitchbendSample(ptrobj->SampleAlways, pitch);
+	} else if (Gear == 1) {
+		pitch = boundRuleThree(MAX_SAMPLE_PITCH2, MIN_SAMPLE_PITCH2, TEMPO_GEAR, TimerGear - now);
 	}
-#endif
+	_engine->_sound->setSamplePitch(SAMPLE_BUGGY, pitch, OWN_ACTOR_SCENE_INDEX);
 }
 
 } // namespace TwinE

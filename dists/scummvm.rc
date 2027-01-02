@@ -221,6 +221,10 @@ shaders/freescape_triangle.vertex    FILE    "engines/freescape/shaders/freescap
 shaders/freescape_cubemap.fragment   FILE    "engines/freescape/shaders/freescape_cubemap.fragment"
 shaders/freescape_cubemap.vertex     FILE    "engines/freescape/shaders/freescape_cubemap.vertex"
 #endif
+#if PLUGIN_ENABLED_STATIC(TWINE)
+shaders/twine.fragment               FILE    "engines/twine/shaders/twine.fragment"
+shaders/twine.vertex                 FILE    "engines/twine/shaders/twine.vertex"
+#endif
 #endif
 #endif
 

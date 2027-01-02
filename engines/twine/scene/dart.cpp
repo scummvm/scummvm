@@ -22,82 +22,86 @@
 #include "twine/scene/dart.h"
 #include "twine/audio/sound.h"
 #include "twine/renderer/redraw.h"
+#include "twine/resources/resources.h"
+#include "twine/scene/extra.h"
 #include "twine/scene/gamestate.h"
 #include "twine/scene/scene.h"
 
 namespace TwinE {
 
-void Dart::InitDarts() {
-	int32 x0, x1, y0, y1, z0, z1;
-#if 0
-	uint8 *ptrbody;
-	T_BODY_HEADER *ptr;
-
-	ptrbody = (uint8 *)GivePtrObjFix(BODY_3D_DART);
-	if (!ptrbody) {
-		char tmpFilePath[ADELINE_MAX_PATH];
-		GetResPath(tmpFilePath, ADELINE_MAX_PATH, OBJFIX_HQR_NAME);
-		TheEndCheckFile(tmpFilePath);
+const BodyData *Dart::model() const {
+	const auto &models = _engine->_resources->_objFixTable;
+	if (models.size() <= BODY_3D_DART || !models[BODY_3D_DART].getNumVertices()) {
+		return nullptr;
 	}
-	// Calcule ZV des flechettes
-	ptr = (T_BODY_HEADER *)ptrbody;
+	return &models[BODY_3D_DART];
+}
 
-	x0 = ptr->XMin;
-	x1 = ptr->XMax;
-	y0 = ptr->YMin;
-	y1 = ptr->YMax;
-	z0 = ptr->ZMin;
-	z1 = ptr->ZMax;
-#else
-	x0 = x1 = y0 = y1 = z0 = z1 = 0;
-#endif
-
-	// Average
-	int32 size = ((x1 - x0) + (z1 - z0)) / 4;
-
-	T_DART *ptrd = ListDart;
-
-	for (uint32 t = 0; t < MAX_DARTS; t++, ptrd++) {
-		ptrd->Body = BODY_3D_DART;
-
-		ptrd->XMin = -size;
-		ptrd->XMax = size;
-		ptrd->YMin = y0;
-		ptrd->YMax = y1;
-		ptrd->ZMin = -size;
-		ptrd->ZMax = size;
-
-		ptrd->Flags = 0;
-		ptrd->NumCube = -1;
+void Dart::InitDarts() {
+	const BodyData *body = model();
+	for (T_DART &dart : ListDart) {
+		dart = T_DART();
+		dart.Body = BODY_3D_DART;
+		dart.NumCube = -1;
+		if (body) {
+			const IVec3 size = body->bbox.maxs - body->bbox.mins;
+			const int32 radius = (size.x + size.z) / 4;
+			dart.XMin = dart.ZMin = -radius;
+			dart.XMax = dart.ZMax = radius;
+			dart.YMin = body->bbox.mins.y;
+			dart.YMax = body->bbox.maxs.y;
+		}
 	}
 }
 
 int32 Dart::GetDart() {
-	T_DART *ptrd;
-	int32 t;
-
-	ptrd = ListDart;
-
-	for (t = 0; t < MAX_DARTS; t++, ptrd++) {
-		if (ptrd->Flags & DART_TAKEN) {
-			return t;
+	for (int i = 0; i < MAX_DARTS; ++i) {
+		if (ListDart[i].Flags & DART_TAKEN) {
+			return i;
 		}
 	}
-
 	return -1;
 }
 
 void Dart::TakeAllDarts() {
-	T_DART *ptrd;
-	int32 n;
+	for (T_DART &dart : ListDart) {
+		dart.Flags |= DART_TAKEN;
+	}
+	_engine->_gameState->setDarts(MAX_DARTS);
+}
 
-	ptrd = ListDart;
-
-	for (n = 0; n < MAX_DARTS; n++, ptrd++) {
-		ptrd->Flags |= DART_TAKEN;
+void Dart::throwDart(const IVec3 &position, int alpha, int beta, int speed, uint8 weight) {
+	GameState &game = *_engine->_gameState;
+	const int count = game.hasGameFlag(kiDart);
+	if (count <= 0 || !model()) {
+		return;
 	}
 
-	_engine->_gameState->setDarts(MAX_DARTS);
+	constexpr int hitStrength = 8;
+	const int slot = _engine->_extra->throwExtra(OWN_ACTOR_SCENE_INDEX, position.x, position.y, position.z,
+		BODY_3D_DART, alpha, beta, speed, weight, hitStrength);
+	if (slot >= 0) {
+		ExtraListStruct &dart = _engine->_extra->_extraList[slot];
+		dart.type = (dart.type | ExtraType::DART_PROJECTILE) & ~ExtraType::WAIT_NO_COL;
+		dart.modelAlpha = alpha;
+		dart.modelBeta = beta;
+		game.setDarts(count - 1);
+	}
+}
+
+void Dart::landDart(const IVec3 &position, int alpha, int beta) {
+	const int slot = GetDart();
+	if (slot < 0) {
+		return;
+	}
+	T_DART &dart = ListDart[slot];
+	dart.Flags &= ~DART_TAKEN;
+	dart.NumCube = _engine->_scene->_numCube;
+	dart.PosX = position.x;
+	dart.PosY = position.y;
+	dart.PosZ = position.z;
+	dart.Alpha = alpha;
+	dart.Beta = beta;
 }
 
 void Dart::CheckDartCol(ActorStruct *ptrobj) {
@@ -132,15 +136,9 @@ void Dart::CheckDartCol(ActorStruct *ptrobj) {
 
 				_engine->_gameState->addDart();
 
-#if 0
-				_engine->_sound->playSample(SAMPLE_BONUS_TROUVE, 0x1000, 0, 1,
-											ptrd->PosX, ptrd->PosY, ptrd->PosZ);
-
-				_engine->_redraw->addOverlay(OverlayType::koSprite | INCRUST_YCLIP,
-											 SPRITE_DART,
-											 15, 30,
-											 0, 0, 2);
-#endif
+				_engine->_sound->mixSample3D(Samples::Lba2ItemFound, 0x1000, 1, IVec3(ptrd->PosX, ptrd->PosY, ptrd->PosZ), -1);
+				constexpr int dartSprite = 2;
+				_engine->_redraw->addOverlay(OverlayType::koSprite, dartSprite, 15, 30, 0, OverlayPosType::koNormal, 2);
 			}
 		}
 	}

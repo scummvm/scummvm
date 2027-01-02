@@ -291,7 +291,7 @@ namespace GUI {
 // These changes will achieve two things at once: Allow us to get rid of using
 //  "" as value for the domain, and in fact provide a somewhat better user
 // experience at the same time.
-ConfigDialog::ConfigDialog() :
+ConfigDialog::ConfigDialog(InitialTab initialTab) :
 		GUI::OptionsDialog("", "GlobalConfig"),
 		_engineOptions(nullptr) {
 	assert(g_engine);
@@ -350,8 +350,12 @@ ConfigDialog::ConfigDialog() :
 	//
 
 	Common::KeymapArray keymaps = metaEngine->initKeymaps(gameDomain.c_str());
+	int selectedTab = 0;
 	if (!keymaps.empty()) {
-		tab->addTab(_("Keymaps"), "GlobalConfig_KeyMapper");
+		const int keymapTab = tab->addTab(_("Keymaps"), "GlobalConfig_KeyMapper");
+		if (initialTab == InitialTab::Keymaps) {
+			selectedTab = keymapTab;
+		}
 
 		ScrollContainerWidget *keymapContainer = new ScrollContainerWidget(tab, "GlobalConfig_KeyMapper.Container", "GlobalConfig_KeyMapper_Container");
 		keymapContainer->setBackgroundType(ThemeEngine::kWidgetBackgroundNo);
@@ -390,8 +394,7 @@ ConfigDialog::ConfigDialog() :
 		addStatisticsControls(tab, "GlobalConfig_Achievements.");
 	}
 
-	// Activate the first tab
-	tab->setActiveTab(0);
+	tab->setActiveTab(selectedTab);
 
 	//
 	// Add the buttons

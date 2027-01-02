@@ -37,6 +37,7 @@
 #include "twine/renderer/screens.h"
 #include "twine/resources/hqr.h"
 #include "twine/resources/resources.h"
+#include "twine/scene/gamestate.h"
 #include "twine/scene/grid.h"
 #include "twine/shared.h"
 #include "twine/twine.h"
@@ -265,7 +266,7 @@ void Movies::drawNextFrameFla() {
 		case kCopy:
 		case kFliCopy: {
 			const Common::Rect rect(0, 0, 80, 200);
-			byte *ptr = (byte *)_engine->_frontVideoBuffer.getPixels();
+			byte *ptr = (byte *)_engine->frontBuffer().getPixels();
 			for (int y = rect.top; y < rect.bottom; ++y) {
 				for (int x = rect.left; x < rect.right; ++x) {
 					*ptr++ = stream.readByte();
@@ -312,9 +313,8 @@ void Movies::prepareGIF(int index) {
 	}
 	const Graphics::Surface *surface = decoder.getSurface();
 	_engine->setPalette(0, decoder.getPalette().size(), decoder.getPalette().data());
-	Graphics::ManagedSurface& target = _engine->_frontVideoBuffer;
 	const Common::Rect surfaceBounds(0, 0, surface->w, surface->h);
-	target.blitFrom(*surface, surfaceBounds, target.getBounds());
+	_engine->blitToFront(*surface, surfaceBounds, _engine->_frontVideoBuffer.getBounds());
 	debugC(1, TwinE::kDebugMovies, "Show gif with id %i from %s", index, Resources::HQR_FLAGIF_FILE);
 	delete stream;
 	_engine->delaySkip(5000);
@@ -374,13 +374,21 @@ void Movies::playGIFMovie(const char *flaName) {
 #endif
 }
 
-bool Movies::playMovie(const char *name) { // PlayAnimFla
+bool Movies::playMovie(const char *name, bool *skipped) { // PlayAnimFla
+	if (skipped) {
+		*skipped = false;
+	}
 	if (_engine->isLBA2()) {
 		const int index = _engine->_resources->findSmkMovieIndex(name);
 		if (index == -1) {
 			return false;
 		}
-		return playSmkMovie(name, index);
+		if (index < 48) {
+			// FLAG_ACF through FLAG_ACF3, with one bit per movie.
+			const uint8 flag = 235 + index / 16;
+			_engine->_gameState->setGameFlag(flag, _engine->_gameState->hasGameFlag(flag) | (1 << (index % 16)));
+		}
+		return playSmkMovie(name, index, skipped);
 	}
 
 	Common::String fileNamePath = name;
@@ -442,7 +450,7 @@ bool Movies::playMovie(const char *name) { // PlayAnimFla
 			}
 			drawNextFrameFla();
 			scaleFla2x();
-			_engine->_frontVideoBuffer.blitFrom(_engine->_imageBuffer, _engine->_imageBuffer.getBounds(), _engine->_frontVideoBuffer.getBounds());
+			_engine->blitToFront(_engine->_imageBuffer.rawSurface(), _engine->_imageBuffer.getBounds(), _engine->_frontVideoBuffer.getBounds());
 
 			// Only blit to screen if isn't a fade
 			if (_fadeOut == -1) {
@@ -490,7 +498,7 @@ public:
 	}
 };
 
-bool Movies::playSmkMovie(const char *name, int index) {
+bool Movies::playSmkMovie(const char *name, int index, bool *skipped) {
 	assert(_engine->isLBA2());
 	TwineSmackerDecoder decoder;
 	Common::SeekableReadStream *stream = HQR::makeReadStream(TwineResource(Resources::HQR_VIDEO_FILE, index));
@@ -502,26 +510,34 @@ bool Movies::playSmkMovie(const char *name, int index) {
 		warning("Failed to load smacker video %i", index);
 		return false;
 	}
+	debugC(1, kDebugMovies, "Playing Smacker movie '%s' (%u frames)", name, decoder.getFrameCount());
+	_engine->_screens->setBlackPal();
+	_engine->_screens->clearScreen();
+	const Graphics::ManagedSurface &target = _engine->_frontVideoBuffer;
+	const int movieWidth = decoder.getWidth();
+	const int movieHeight = decoder.getHeight();
+	const double scale = MIN((double)target.w / movieWidth, (double)target.h / movieHeight);
+	Common::Rect movieRect((int)(movieWidth * scale + 0.5), (int)(movieHeight * scale + 0.5));
+	movieRect.moveTo((target.w - movieRect.width()) / 2, (target.h - movieRect.height()) / 2);
+
 	const int volume = _engine->_system->getMixer()->getVolumeForSoundType(Audio::Mixer::kMusicSoundType);
 	decoder.setVolume(CLIP<int>(volume, 0, Audio::Mixer::kMaxMixerVolume));
 	decoder.start();
 
 	decoder.setAudioTrack(0); // music
-	if (ConfMan.getInt("audio_language") > 0) {
+	const int voice = ConfMan.getInt("audio_language");
+	if (voice > 0) {
 		int additionalAudioTrack = -1;
 		if (!scumm_strnicmp(name, "INTRO", 5)) {
-			switch (_engine->getGameLang()) {
+			switch (voice) {
 			default:
-			case Common::Language::EN_ANY:
-			case Common::Language::EN_GRB:
-			case Common::Language::EN_USA:
 				additionalAudioTrack = 3;
 				break;
-			case Common::Language::DE_DEU:
-				additionalAudioTrack = 2;
-				break;
-			case Common::Language::FR_FRA:
+			case 2: // French
 				additionalAudioTrack = 1;
+				break;
+			case 3: // German
+				additionalAudioTrack = 2;
 				break;
 			}
 		}
@@ -532,32 +548,43 @@ bool Movies::playSmkMovie(const char *name, int index) {
 		debugC(1, TwinE::kDebugMovies, "Disabled smacker speech");
 	}
 
-	for (;;) {
-		if (decoder.endOfVideo()) {
-			break;
-		}
-		FrameMarker frame(_engine);
-		_engine->_input->readKeys();
-		if (_engine->shouldQuit() || _engine->_input->toggleAbortAction()) {
-			break;
-		}
-
-		if (decoder.needsUpdate()) {
-			const Graphics::Surface *frameSurf = decoder.decodeNextFrame();
-			if (!frameSurf) {
-				continue;
+	{
+		ScopedKeyMap scopedKeyMap(_engine, cutsceneKeyMapId);
+		for (;;) {
+			if (decoder.endOfVideo()) {
+				break;
 			}
-			if (decoder.hasDirtyPalette()) {
-				_engine->setPalette(0, 256, decoder.getPalette());
+			FrameMarker frame(_engine);
+			_engine->_input->readKeys();
+			if (_engine->shouldQuit()) {
+				break;
+			}
+			if (_engine->_input->toggleAbortAction()) {
+				if (skipped) {
+					*skipped = true;
+				}
+				break;
 			}
 
-			Graphics::ManagedSurface& target = _engine->_frontVideoBuffer;
-			const Common::Rect frameBounds(0, 0, frameSurf->w, frameSurf->h);
-			target.blitFrom(*frameSurf, frameBounds, target.getBounds());
+			if (decoder.needsUpdate()) {
+				const Graphics::Surface *frameSurf = decoder.decodeNextFrame();
+				if (!frameSurf) {
+					continue;
+				}
+				if (decoder.hasDirtyPalette()) {
+					_engine->setPalette(0, 256, decoder.getPalette());
+				}
+
+				const Common::Rect frameBounds(frameSurf->w, frameSurf->h);
+				_engine->blitToFront(*frameSurf, frameBounds, movieRect);
+			}
 		}
 	}
 
+	debugC(1, kDebugMovies, "Smacker movie '%s' ended at frame %i", name, decoder.getCurFrame());
 	decoder.close();
+	_engine->_screens->setBlackPal();
+	_engine->_screens->clearScreen();
 	return true;
 }
 

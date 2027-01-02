@@ -85,6 +85,30 @@ enum TwinEActionType {
 	HolomapDown,
 	HolomapNext,
 	HolomapPrev,
+	HolomapZoom,
+	UIAttract,
+	SelectMagicBall,
+	SelectDarts,
+	SelectBlowpipe,
+	SelectConch,
+	SelectGlove,
+	SelectLaser,
+	SelectSabre,
+	ReleasePenguin,
+	CastProtection,
+	CastLightning,
+	Dodge,
+	ConfigureControls,
+	SaveGame,
+	LoadGame,
+	CameraTurn,
+	CameraLeft,
+	CameraRight,
+	CameraUp,
+	CameraDown,
+	CameraZoomIn,
+	CameraZoomOut,
+	CameraDrag,
 
 	Max
 };
@@ -109,6 +133,7 @@ private:
 
 	uint8 _actionStates[TwinEActionType::Max]{false};
 	Common::Point _lastMousePos;
+	Common::Point _cameraDrag;
 public:
 	Input(TwinEEngine *engine);
 
@@ -129,6 +154,7 @@ public:
 	 * @sa isPressed()
 	 */
 	bool isActionActive(TwinEActionType actionType, bool onlyFirstTime = true) const;
+	bool hasAnyAction() const;
 
 	void resetLastHoveredMousePosition();
 	bool isMouseHovering(const Common::Rect &rect, bool onlyIfMoved = true);
@@ -152,6 +178,7 @@ public:
 	 * @param mouseData structure that contains mouse position info
 	 */
 	Common::Point getMousePositions() const;
+	Common::Point cameraDrag() const { return _cameraDrag; }
 
 	/**
 	 * @brief Updates the internal action states

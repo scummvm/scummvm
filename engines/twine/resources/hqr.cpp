@@ -96,6 +96,9 @@ static int voxEntrySize(const char *filename, int32 index, int32 hiddenIndex) {
 
 	wrap(file.seek(index * 4))
 	uint32 offsetToData = file.readUint32LE();
+	if (offsetToData == 0) {
+		return 0;
+	}
 
 	wrap(file.seek(offsetToData))
 	uint32 realSize = file.readUint32LE();
@@ -136,6 +139,9 @@ int32 getEntry(uint8 *ptr, const char *filename, int32 index) {
 
 	wrap(file.seek(index * 4))
 	uint32 offsetToData = file.readUint32LE();
+	if (offsetToData == 0) {
+		return 0;
+	}
 
 	wrap(file.seek(offsetToData))
 	uint32 realSize = file.readUint32LE();
@@ -176,6 +182,9 @@ int32 entrySize(const char *filename, int32 index) {
 
 	wrap(file.seek(index * 4))
 	uint32 offsetToData = file.readUint32LE();
+	if (offsetToData == 0) {
+		return 0;
+	}
 
 	wrap(file.seek(offsetToData))
 	uint32 realSize = file.readUint32LE();
@@ -219,7 +228,7 @@ Common::SeekableReadStream *makeReadStream(const char *filename, int index) {
 		return nullptr;
 	}
 	const uint32 offsetToData = file->readUint32LE();
-	if (!file->seek(offsetToData)) {
+	if (offsetToData == 0 || !file->seek(offsetToData)) {
 		warning("HQR: Invalid index: %i", index);
 		delete file;
 		return nullptr;
@@ -307,6 +316,9 @@ int32 getVoxEntry(uint8 *ptr, const char *filename, int32 index, int32 hiddenInd
 
 	wrap(file.seek(index * 4))
 	uint32 offsetToData = file.readUint32LE();
+	if (offsetToData == 0) {
+		return 0;
+	}
 
 	wrap(file.seek(offsetToData))
 	uint32 realSize = file.readUint32LE();
@@ -340,6 +352,11 @@ int32 getVoxEntry(uint8 *ptr, const char *filename, int32 index, int32 hiddenInd
 
 bool getPaletteEntry(Graphics::Palette &palette, const char *filename, int32 index) {
 	byte paletteBuffer[NUMOFCOLORS * 3];
+	const int32 expectedSize = HQR::entrySize(filename, index);
+	if (expectedSize <= 0 || expectedSize > (int32)sizeof(paletteBuffer)) {
+		debugC(1, TwinE::kDebugResources, "Invalid palette size %i in %s for index %i", expectedSize, filename, index);
+		return false;
+	}
 	int32 size = HQR::getEntry(paletteBuffer, filename, index);
 	if (size <= 0) {
 		debugC(1, TwinE::kDebugResources, "Failed to load palette from %s for index %i", filename, index);
