@@ -43,6 +43,15 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Added support for Ultima V: Warriors of Destiny.
    - Added support for Might and Magic II: Gates to Another World.
    - Added support for J.B. Harold: Blue Chicago Blues.
+   - Added support for ComfyLand.
+   - Added support for Christmas in ComfyLand.
+   - Added support for Comfy Touch-n-See: Didi and Boo.
+   - Added support for Comfy Touch-n-See: The First Step.
+   - Added support for Comfy Max: A Purrfect Match.
+   - Added support for Comfy: Colorful Adventures - The Missing Bone.
+   - Added support for Comfy: The Great Concert.
+   - Added support for Comfy: Playground of Friends.
+   - Added support for The Pink Panther's House of Numbers.
 
  General:
    - Improved GUI accessibility.
