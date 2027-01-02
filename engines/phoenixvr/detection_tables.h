@@ -36,6 +36,7 @@ const PlainGameDescriptor phoenixvrGames[] = {
 	// V2 games
 	{"mysteryofmummy", "Sherlock Holmes: The Mystery of the Mummy"},
 	{"pharaohcurse", "The Cameron Files: Pharaoh's Curse"},
+	{"omegastone", "The Omega Stone: Riddle of the Sphinx II"},
 	{0, 0}
 };
 
@@ -934,6 +935,16 @@ const ADGameDescription gameDescriptions[] = {
 		Common::EN_ANY,
 		Common::kPlatformWindows,
 		ADGF_DROPPLATFORM | ADGF_DEMO | PHOENIXVR_V2 | ADGF_UNSTABLE,
+		GUIO1(GUIO_NONE)
+	},
+
+	{"omegastone",
+		"Retail CD - The Omega Stone is not yet supported",
+		AD_ENTRY2s("EI/EI_.lst", "6ee60cb45ba276782470404984577d74", 104871,
+				   "EI/Warps/EI_A1.vr", "eec4050d795b4abd4663cb1e12269b94", 163654),
+		Common::UNK_LANG,
+		Common::kPlatformWindows,
+		ADGF_DROPPLATFORM | ADGF_CD | PHOENIXVR_V2 | ADGF_UNSUPPORTED,
 		GUIO1(GUIO_NONE)
 	},
 

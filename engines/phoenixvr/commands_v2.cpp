@@ -676,6 +676,8 @@ static const char *const kUnhandledV2Commands[] = {
 
 CommandPtr createV2Command(const Common::String &cmd, const Common::Array<Common::String> &args, int lineno) {
 	COMMAND_LIST(ADD_COMMAND)
+	if (cmd.hasPrefixIgnoreCase("Omni_") && g_engine->gameIdMatches("omegastone"))
+		return CommandPtr(new UnhandledV2Command(cmd));
 	for (uint i = 0; i < ARRAYSIZE(kUnhandledV2Commands); ++i) {
 		if (cmd.equalsIgnoreCase(kUnhandledV2Commands[i]))
 			return CommandPtr(new UnhandledV2Command(cmd));

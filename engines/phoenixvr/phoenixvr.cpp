@@ -311,6 +311,9 @@ PhoenixVREngine::PhoenixVREngine(OSystem *syst, const ADGameDescription *gameDes
 		_levels.push_back({"04VR_FLEUVE", "Le Fleuve"});
 		_levels.push_back({"05VR_VILLAGEMARAIS", "Le Village"});
 		_levels.push_back({"07VRTEMPLE_VOLCAN", "Le Temple"});
+	} else if (gameIdMatches("omegastone")) {
+		SearchMan.addDirectory(gameDataDir.getChild("EI"), 0, 2, true);
+		SearchMan.addDirectory(gameDataDir.getChild("Common"), 0, 2, true);
 	} else if (gameIdMatches("mysteryofmummy")) {
 		_levels.push_back({"level1", "Level 1"});
 		_levels.push_back({"level2", "Level 2"});
@@ -433,6 +436,19 @@ Common::SeekableReadStream *PhoenixVREngine::tryOpen(const Common::Path &name, C
 Common::SeekableReadStream *PhoenixVREngine::open(const Common::String &filename, Common::String *origName) {
 	debug("open %s", filename.c_str());
 	Common::SeekableReadStream *stream = nullptr;
+
+	if (gameIdMatches("omegastone")) {
+		const char *ext = nullptr;
+		if (filename.hasSuffixIgnoreCase(".tga"))
+			ext = ".spr";
+		else if (filename.hasSuffixIgnoreCase(".wav"))
+			ext = ".snd";
+		if (ext) {
+			stream = open(filename.substr(0, filename.size() - 4) + ext, origName);
+			if (stream)
+				return stream;
+		}
+	}
 
 	auto sep = filename.contains('/') ? '/' : '\\';
 	if (!_currentScriptPath.empty()) {
@@ -1310,6 +1326,9 @@ void PhoenixVREngine::loadCursor(int idx, const Common::String &path, int offset
 	desc.path = path;
 	_cursorCache.erase(path);
 	loadCursor(desc.path, offsetX, offsetY);
+	// The Easter Island preview skips the initial Cursor_Set calls in Common.lst.
+	if (gameIdMatches("omegastone") && (idx == 0 || idx == 1))
+		setCursorDefault(idx, idx);
 }
 
 void PhoenixVREngine::spriteLoad(const Common::String &name, const Common::String &path) {
@@ -2020,6 +2039,8 @@ Common::Error PhoenixVREngine::run() {
 		setNextScript("intro.lst");
 	else if (gameIdMatches("lochness"))
 		setNextScript("first.lst");
+	else if (gameIdMatches("omegastone"))
+		setNextScript("EI_.lst");
 	else if (version() == 2)
 		setNextLevel();
 	else

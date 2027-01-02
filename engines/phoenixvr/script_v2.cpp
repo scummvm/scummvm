@@ -90,8 +90,13 @@ ScriptV2::Condition::Condition(const Common::String &text) {
 		!parse(text, ">=") &&
 		!parse(text, "<") &&
 		!parse(text, ">") &&
-		!parse(text, "="))
-		error("unknown condition %s", text.c_str());
+		!parse(text, "=")) {
+		if (text.empty() || !g_engine->gameIdMatches("omegastone"))
+			error("unknown condition %s", text.c_str());
+		arg1 = text;
+		op = "!=";
+		arg2 = "0";
+	}
 }
 
 bool ScriptV2::Condition::parse(const Common::String &text, const Common::String &maybeOp) {
@@ -254,7 +259,7 @@ void ScriptV2::parseLine(const Common::String &line, uint lineno) {
 		CommandPtr command;
 		if (p.maybe('=')) {
 			auto value = p.nextWord();
-			if (!p.atEnd())
+			if (!p.atEnd() && !p.maybe("//"))
 				error("garbage at the end of the assignment, line %d", lineno);
 			command.reset(new SetVariable(name, Common::move(value)));
 		} else if (p.maybe('(')) {
@@ -263,6 +268,8 @@ void ScriptV2::parseLine(const Common::String &line, uint lineno) {
 			if (name.hasPrefixIgnoreCase("sh_"))
 				name = name.substr(3);
 			command = createV2Command(name, args, lineno);
+		} else if (g_engine->gameIdMatches("omegastone") && name.equalsIgnoreCase("EI_B5b2.vr") && p.atEnd()) {
+			warning("Ignoring stray filename %s at line %d", name.c_str(), lineno);
 		} else
 			error("invalid syntax at %d", lineno);
 
